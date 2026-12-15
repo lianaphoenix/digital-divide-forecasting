@@ -21,6 +21,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Compile analysis script
         run: python -m py_compile src/forecasting_digital_divide.py
+      - name: Compile DG 2027 scripts
+        run: python -m py_compile src/dg2027/*.py
       - name: Validate notebook JSON
         run: |
           python - <<'PY'

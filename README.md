@@ -1,5 +1,7 @@
 # Forecasting the Digital Divide
 
+> **December 2026 update — DG 2027 revision.** A revised analysis now lives in [`src/dg2027/`](src/dg2027), with results in [`outputs/dg2027/`](outputs/dg2027) and the manuscript in [`paper/dg2027/`](paper/dg2027). It fixes a missing-data artifact in the index, replaces the single test split with a rolling-origin evaluation (2012–2024), adds working ARIMA/ETS baselines and significance tests, and adds a convergence analysis. On the corrected index, linear regression reduces one-year-ahead RMSE by 17% relative to persistence (2.18 vs 2.62; country-cluster bootstrap 95% CI of the difference −0.50 to −0.38), while random forest and XGBoost do not improve on it. See [docs/dg2027.md](docs/dg2027.md). The original preprint analysis below is kept unchanged for reference.
+
 Reproducibility repository for **“Forecasting the Digital Divide: A Comparative Machine Learning Study of ICT Access Trajectories.”** It builds a relative 0–100 Connectivity Index from World Bank data, compares forecasting models, and explores long-term scenarios for Kazakhstan and other countries.
 
 ## Results
@@ -42,7 +44,8 @@ python ../../src/forecasting_digital_divide.py
 - `data/` — indicator list and data notes.
 - `outputs/` — selected results and processed panel from the final rerun.
 - `docs/reproducibility.md` — methodology and reproduction notes.
-- `paper/` — LaTeX manuscript and bibliography.
+- `paper/` — LaTeX manuscript and bibliography (`paper/dg2027/` for the revised paper).
+- `src/dg2027/`, `outputs/dg2027/`, `docs/dg2027.md` — DG 2027 revised analysis.
 
 The index combines internet use, mobile subscriptions, fixed broadband, and electricity access using within-year normalization. It measures relative access and infrastructure; it does not directly measure digital skills or quality of use. See [data notes](data/README.md) and [reproducibility notes](docs/reproducibility.md) for details.
 
