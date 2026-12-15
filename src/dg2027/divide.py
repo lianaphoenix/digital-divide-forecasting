@@ -1,4 +1,3 @@
-"""Convergence analysis and scenario hindcast."""
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "outputs" / "dg2027"
 D = str(OUT) + "/"
@@ -12,7 +11,7 @@ P = pd.read_csv(D + 'index_panel.csv').sort_values(['iso', 'year'])
 CA = ['KAZ', 'UZB', 'KGZ', 'TJK', 'TKM']
 OUT = {}
 
-# ---------------- sigma convergence on absolute Internet use (balanced panel 2005-2024)
+
 net = P.pivot(index='iso', columns='year', values='net')
 bal = net.loc[:, 2005:2024].dropna()
 OUT['balanced_n'] = len(bal)
@@ -36,7 +35,7 @@ OUT['ca_net'] = net.loc[CA, [2005, 2015, 2024]].round(1).to_dict()
 sig.to_csv(D + 'sigma.csv')
 grp.T.to_csv(D + 'group_means.csv')
 
-# ---------------- beta convergence on logit Internet use, 2005 -> 2024
+
 eps = 0.5
 
 
@@ -59,7 +58,7 @@ OUT['beta'] = dict(b=float(m1.params['l0']), se=float(m1.bse['l0']), p=float(m1.
 print(m1.summary().tables[1]); print(m3.params, m3.pvalues)
 b.to_csv(D + 'beta.csv')
 
-# relative position of Central Asia in the clean index
+
 ci = P.pivot(index='iso', columns='year', values='CI_clean')
 OUT['ca_ci'] = ci.loc[CA, [2005, 2015, 2024]].round(1).to_dict()
 OUT['ci_sd'] = {int(y): float(ci[y].std()) for y in [2005, 2010, 2015, 2020, 2024]}
@@ -68,7 +67,7 @@ OUT['ca_rank'] = {c: {int(y): (int(rank.loc[c, y]) if not np.isnan(rank.loc[c, y
                   for c in CA}
 OUT['ci_n'] = {int(y): int(ci[y].notna().sum()) for y in [2005, 2015, 2024]}
 
-# ---------------- scenario hindcast: fit to <=2012, score 2013-2024 on clean index
+
 def logistic(t, K, r, t0):
     return K / (1 + np.exp(-r * (t - t0)))
 
@@ -79,7 +78,7 @@ def scen(s, end, horizon):
     out = {}
     yrs = np.arange(end + 1, end + horizon + 1)
     out['flat'] = np.repeat(y[-1], len(yrs))
-    # recent-trend linear on last 7 years, bounded to [0,100]
+
     k = min(7, len(y))
     c = np.polyfit(t[-k:], y[-k:], 1)
     out['linear'] = np.clip(np.polyval(c, yrs), 0, 100)
@@ -111,18 +110,18 @@ OUT['hindcast_kaz'] = kz.loc[[5, 12]].round(2).to_dict()
 print(hc.round(2)); print(kz.round(2))
 H.to_csv(D + 'hindcast.csv', index=False)
 
-# empirical error bands by horizon (pooled across countries & scenario = flat)
+
 q = H[H.model == 'flat'].groupby('h')['e'].quantile([0.1, 0.9]).unstack()
 OUT['band_flat_h12'] = q.loc[12].round(2).to_dict()
 
-# Kazakhstan 2025-2035 scenarios on the clean index
+
 s = ci.loc['KAZ'].dropna()
 yrs, o = scen(s, 2024, 11)
 OUT['kaz_2035'] = {m: float(v[-1]) for m, v in o.items()}
 OUT['kaz_2030'] = {m: float(v[5]) for m, v in o.items()}
 OUT['kaz_ci_2024'] = float(s[2024])
 pd.DataFrame(o, index=yrs).to_csv(D + 'kaz_scen.csv')
-# preprint-style full-history logistic and pre-2018 logistic on the original index for reference
+
 s0 = P[P.iso == 'KAZ'].set_index('year')['CI_baseline']
 def logi_end(s, end, until):
     h = s[s.index <= end]; t = h.index.values.astype(float)

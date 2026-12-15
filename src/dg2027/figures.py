@@ -20,7 +20,6 @@ def style(ax):
     ax.tick_params(length=2, width=0.5)
 
 
-# Fig 1: per-year naive RMSE, original vs corrected index
 b = json.load(open(D + 'results_forecast_base.json'))['rolling_peryear']['naive']
 c = json.load(open(D + 'results_forecast_clean.json'))['rolling_peryear']['naive']
 yrs = sorted(int(y) for y in b)
@@ -32,7 +31,7 @@ ax.text(2024.3, c['2024'] - 0.2, 'Corrected index', color=INK, va='top', ha='rig
 ax.set_ylabel('Naive error, RMSE (index points)'); ax.set_ylim(0, 10); ax.set_xticks(yrs[::2]); ax.set_xlim(2011.5, 2026.8)
 style(ax); fig.tight_layout(pad=0.3); fig.savefig(D + 'fig1.pdf'); fig.savefig(D + 'fig1.png', dpi=200)
 
-# Fig 2: income-group mean Internet use (balanced panel) - ordered groups, one hue light->dark
+
 g = pd.read_csv(D + 'group_means.csv', index_col=0); g.index = g.index.astype(int)
 shade = {'HIC': '#0d3b75', 'UMC': '#1f5fae', 'LMC': '#4f8fdb', 'LIC': '#8fbaf0'}
 lab = {'HIC': 'High income', 'UMC': 'Upper-middle', 'LMC': 'Lower-middle', 'LIC': 'Low income'}
@@ -51,7 +50,7 @@ ax.set_ylabel('Internet users (percent of population)'); ax.set_ylim(0, 100); ax
 ax.set_xticks([2005, 2010, 2015, 2020, 2024])
 style(ax); fig.tight_layout(pad=0.3); fig.savefig(D + 'fig2.pdf'); fig.savefig(D + 'fig2.png', dpi=200)
 
-# Fig 3: hindcast RMSE by horizon
+
 H = pd.read_csv(D + 'hindcast.csv')
 hc = H.groupby(['model', 'h'])['e'].apply(lambda e: np.sqrt(np.mean(e ** 2))).unstack(0)
 fig, ax = plt.subplots(figsize=(W, 1.9))

@@ -1,4 +1,3 @@
-"""Forecasting experiments: replication, leakage check, rolling origin, baselines, significance."""
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "outputs" / "dg2027"
 D = str(OUT) + "/"
@@ -24,14 +23,14 @@ OUT = {'ci': CI}
 def make(ci=None, contemporaneous=False):
     ci = ci or CI
     d = P[['iso', 'year', 'region', 'income', ci] + SOC].rename(columns={ci: 'y'}).copy()
-    d[SOC] = d.groupby('iso')[SOC].ffill()  # past-only fill
+    d[SOC] = d.groupby('iso')[SOC].ffill()
     g = d.groupby('iso')
     d['l1'], d['l2'] = g['y'].shift(1), g['y'].shift(2)
     for s in SOC:
         d[s + '_x'] = d[s] if contemporaneous else g[s].shift(1)
     feats = ['l1', 'l2'] + [s + '_x' for s in SOC]
     d = d.dropna(subset=['y', 'l1', 'l2'] + feats)
-    # mean past change for drift
+
     d['dm'] = g['y'].transform(lambda s: s.diff().expanding().mean().shift(1)).loc[d.index]
     return d, feats
 
@@ -64,10 +63,9 @@ def fit_predict(tr, te, feats, delta=False):
     return out
 
 
-# ---------- 1. Replicate the preprint split (train<=2017, val 2018-21, test 2022-24)
 def fixed_split(ci=None, contemporaneous=False, delta=False):
     d, feats = make(ci, contemporaneous)
-    tr, te = d[d.year <= 2021], d[d.year >= 2022]  # refit on train+val as final model
+    tr, te = d[d.year <= 2021], d[d.year >= 2022]
     pr = fit_predict(tr, te, feats, delta)
     res = {k: dict(rmse=rmse(te['y'] - v), mae=float(np.mean(np.abs(te['y'] - v)))) for k, v in pr.items()}
     return res, len(te), d, te, pr
@@ -83,9 +81,9 @@ print('sample', OUT['sample'])
 print('LEAKY (t predictors)', {k: round(v['rmse'], 3) for k, v in res_leak.items()}, n_leak)
 print('HONEST (t-1 predictors)', {k: round(v['rmse'], 3) for k, v in res_hon.items()}, n_hon)
 
-# ---------- 2. Rolling-origin evaluation, one-year ahead, test years 2012..2024
+
 def ets_arima(d, years):
-    """Per-country Holt (damped) and ARIMA(1,1,0)+drift by conditional least squares, fit on history < year."""
+
     rows = []
     s_all = {iso: g.set_index('year')['y'] for iso, g in P[['iso', 'year', CI]].rename(
         columns={CI: 'y'}).dropna().groupby('iso')}
@@ -132,7 +130,7 @@ OUT['rolling_n'] = dict(rows=len(Rc), countries=int(Rc.iso.nunique()), dropped=l
 err = {m: Rc['y'] - Rc[m] for m in MODELS}
 roll = {m: dict(rmse=rmse(e), mae=float(np.mean(np.abs(e))),
                 rel=rmse(e) / rmse(err['naive'])) for m, e in err.items()}
-# per-year RMSE
+
 peryear = Rc.groupby('year').apply(lambda g: pd.Series({m: rmse(g['y'] - g[m]) for m in MODELS}))
 OUT['rolling'] = roll
 OUT['rolling_peryear'] = peryear.round(3).to_dict()
@@ -140,11 +138,11 @@ print('ROLLING', OUT['rolling_n'])
 print(pd.DataFrame(roll).T.round(3))
 print(peryear.round(2))
 
-# years in which linear beats naive
+
 OUT['linear_beats_naive_years'] = int((peryear['linear'] < peryear['naive']).sum())
 OUT['n_years'] = len(peryear)
 
-# ---------- 3. Significance: country-cluster bootstrap and DM on yearly loss differential
+
 def cluster_boot(a, b, B=2000):
     se_a, se_b = (Rc['y'] - Rc[a]) ** 2, (Rc['y'] - Rc[b]) ** 2
     df = pd.DataFrame({'iso': Rc['iso'], 'a': se_a, 'b': se_b})
@@ -178,14 +176,14 @@ OUT['significance'] = sig
 for k, v in sig.items():
     print(k, {kk: round(vv, 3) for kk, vv in v['boot'].items()}, 'DM p=', round(v['dm']['p'], 3))
 
-# ---------- 4. Delta target for the tree models
+
 Rd = rolling(delta=True, with_ts=False).dropna(subset=['rf', 'xgb'])
 Rd = Rd.merge(Rc[['iso', 'year']], on=['iso', 'year'])
 OUT['delta'] = {m: dict(rmse=rmse(Rd['y'] - Rd[m]), rel=rmse(Rd['y'] - Rd[m]) / rmse(Rd['y'] - Rd['naive']))
                 for m in ['naive', 'linear', 'rf', 'xgb']}
 print('DELTA target', {k: round(v['rmse'], 3) for k, v in OUT['delta'].items()})
 
-# ---------- 5. Weight sensitivity: errors relative to each index's own naive baseline
+
 ws = {}
 base = P[P.year.between(2002, 2024)]
 WS = ['baseline', 'equal', 'internet', 'infra', 'fixed'] if CI == 'CI_baseline' else ['clean', 'clean_equal', 'clean_internet', 'clean_infra', 'clean_fixed']
@@ -201,14 +199,14 @@ for w in WS:
         kz_mad=float((base[base.iso == 'KAZ']['CI_' + w] - base[base.iso == 'KAZ'][CI]).abs().mean()),
         uz_mad=float((base[base.iso == 'UZB']['CI_' + w] - base[base.iso == 'UZB'][CI]).abs().mean()),
     )
-    # also the preprint fixed split for comparison
+
     rs, _, _, _, _ = fixed_split('CI_' + w)
     ws[w]['fixed_linear'] = rs['linear']['rmse']
     ws[w]['fixed_naive'] = rs['naive']['rmse']
 OUT['weights'] = ws
 print(pd.DataFrame(ws).T.round(3))
 
-# ---------- 6. Importance and ablation (fixed split, lagged predictors)
+
 d, feats = make()
 tr, te = d[d.year <= 2021], d[d.year >= 2022]
 lin = LinearRegression().fit(tr[feats], tr['y'])
@@ -227,7 +225,7 @@ OUT['ablation'] = dict(with_lags=rmse(te['y'] - lin.predict(te[feats])),
 print('importance', {k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in OUT['importance'].items()})
 print('ablation', OUT['ablation'])
 
-# ---------- 7. Focal countries in rolling evaluation
+
 foc = {}
 for iso in ['KAZ', 'UZB', 'KGZ', 'TJK', 'TKM']:
     g = Rc[Rc.iso == iso]

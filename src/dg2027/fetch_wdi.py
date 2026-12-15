@@ -1,9 +1,9 @@
-"""Download the seven WDI series used by the DG 2027 analysis into a fresh snapshot.
+\
+\
+\
+\
+\
 
-Usage:  python src/dg2027/fetch_wdi.py            -> outputs/dg2027/wdi_fresh.csv
-        WDI_FILE=outputs/dg2027/wdi_fresh.csv python src/dg2027/build_index.py
-Values are rounded like the committed snapshot (percentages 0.1, log GDP 0.01) so results are comparable.
-"""
 from pathlib import Path
 import numpy as np, pandas as pd, requests
 
@@ -23,7 +23,7 @@ def main():
     meta = get(f"{API}/country?format=json&per_page=400")[1]
     meta = pd.DataFrame([(c['id'], c['region']['id'], c['incomeLevel']['id']) for c in meta],
                         columns=['iso', 'region', 'income'])
-    meta = meta[meta.region != 'NA']  # drop aggregates
+    meta = meta[meta.region != 'NA']
     frames = []
     for code, name in SERIES.items():
         rows = get(f"{API}/country/all/indicator/{code}?format=json&per_page=20000&date=2000:2024")[1]

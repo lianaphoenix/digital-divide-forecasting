@@ -44,7 +44,6 @@ def savefig(filename):
     plt.savefig(filename, dpi=200, bbox_inches="tight")
 
 
-
 INDICATORS = {
     "internet_pct": "IT.NET.USER.ZS",
     "mobile_subs": "IT.CEL.SETS.P2",
@@ -117,7 +116,6 @@ excluded.to_csv("excluded_year_component_coverage.csv")
 print("Excluded years:", excluded.index.astype(int).tolist())
 
 
-
 COMPONENTS = COMPOSITE_SOURCE_COLS
 BASELINE_WEIGHTS = {
     "internet_pct": 0.40,
@@ -126,9 +124,7 @@ BASELINE_WEIGHTS = {
     "electricity_access": 0.20,
 }
 
-# The last specification is deliberately different from equal weights.
-# It gives more weight to fixed broadband + electricity as infrastructure,
-# while retaining a smaller mobile-subscription component.
+
 WEIGHT_SCENARIOS = {
     "baseline_40_20_20_20": BASELINE_WEIGHTS,
     "equal_25_25_25_25": {
@@ -176,7 +172,7 @@ for name, weights in WEIGHT_SCENARIOS.items():
 panel["connectivity_index"] = panel["index__baseline_40_20_20_20"]
 panel.loc[panel["internet_pct"].isna(), "connectivity_index"] = np.nan
 
-# Explicitly record that the index is a relative within-year standing.
+
 index_diag = []
 for year, g in panel.groupby("year"):
     row = {"year": int(year), "n_countries": int(len(g))}
@@ -190,7 +186,6 @@ for year, g in panel.groupby("year"):
 save_csv(pd.DataFrame(index_diag), "index_normalization_diagnostics.csv", index=False)
 
 
-
 FEATURES = ["gdp_per_capita", "electricity_access", "mobile_subs",
             "secondary_enroll", "urban_pop"]
 TARGET = "connectivity_index"
@@ -199,8 +194,7 @@ panel = panel.sort_values(["country_code", "year"]).copy()
 panel["target_lag1"] = panel.groupby("country_code")[TARGET].shift(1)
 panel["target_lag2"] = panel.groupby("country_code")[TARGET].shift(2)
 
-# Forward-fill is past-only: no backward fill and no interpolation.
-# We audit every filled value and record whether it crosses a global split.
+
 pre_ffill = panel[FEATURES].copy()
 for f in FEATURES:
     panel[f] = panel.groupby("country_code")[f].ffill()
@@ -224,8 +218,8 @@ if not ffill_diag.empty:
          ffill_diag.year <= VAL_END_YEAR],
         ["train", "validation"], default="test")
     ffill_diag["crosses_split_boundary"] = False
-    # A forward fill can only use an earlier value. Mark rows in val/test that
-    # were filled and therefore depend on a value from an earlier split.
+
+
     for i, r in ffill_diag.iterrows():
         prior = panel[(panel.country == r.country) & (panel.year < r.year)][r.feature].dropna()
         if prior.empty:
@@ -254,11 +248,6 @@ print(f"Year range: {model_df.year.min()}-{LAST_ACTUAL_YEAR}")
 print(f"Train: {len(train):,}; validation: {len(val):,}; test: {len(test):,}")
 
 
-
-# Group 1: persistence baseline.
-# Group 2: multivariate supervised models (linear, RF, XGBoost).
-# Group 3: univariate time-series benchmarks (ARIMA, Holt/ETS).
-
 baseline_pred = test["target_lag1"].to_numpy()
 lr = LinearRegression().fit(X_train, y_train)
 lr_pred = lr.predict(X_test)
@@ -282,7 +271,6 @@ ml_preds = {
     "Random Forest": rf_pred,
     "XGBoost": xgb_pred,
 }
-
 
 
 ARIMA_ORDERS = [(0,1,0), (1,1,0), (0,1,1), (1,1,1)]
@@ -369,8 +357,7 @@ holt_df = pd.DataFrame(holt_records)
 selection_df = pd.DataFrame(selection_records)
 save_csv(selection_df, "arima_ets_selection.csv", index=False)
 
-# Evaluate ARIMA/ETS on the same common observations available for each model.
-# For the headline aggregate comparison, report both model coverage and metrics.
+
 model_results = []
 for name, pred in ml_preds.items():
     model_results.append({"Model": name, "N": len(y_test),
@@ -389,13 +376,12 @@ results_table = pd.DataFrame(model_results)
 save_csv(results_table, "model_results_aggregate.csv", index=False)
 
 
-
 horizon_rows = []
 for h in [1, 2, 3]:
     origins = sorted(y for y in model_df.year.unique()
                      if y >= TRAIN_END_YEAR and y+h <= LAST_ACTUAL_YEAR)
-    # Use the last three feasible origins in the held-out portion as a compact
-    # horizon diagnostic; all observations remain strictly chronological.
+
+
     origins = [o for o in origins if o >= VAL_END_YEAR][:3]
     if not origins:
         continue
@@ -443,13 +429,10 @@ save_csv(significance, "significance_tests.csv", index=False)
 save_csv(pd.DataFrame({"rmse_difference":cluster_boot}), "bootstrap_rmse_difference.csv", index=False)
 
 
-
-# Standard XGBoost importance remains a descriptive diagnostic.
 std_imp = pd.DataFrame({"feature":MODEL_FEATURES,
                         "gain_share":xgb.feature_importances_})
 
-# Permutation importance on the held-out test set. This is still subject to
-# correlated-feature masking, so it is interpreted jointly with ablation/VIF.
+
 perm = permutation_importance(xgb, X_test, y_test,
                               n_repeats=30, random_state=RANDOM_STATE,
                               scoring="neg_root_mean_squared_error")
@@ -462,11 +445,11 @@ perm_df = perm_df.sort_values("permutation_mean", ascending=False)
 save_csv(std_imp, "xgboost_standard_importance.csv", index=False)
 save_csv(perm_df, "permutation_importance.csv", index=False)
 
-# Correlations and VIF.
+
 corr_df = model_df[MODEL_FEATURES + [TARGET]].corr()
 corr_df.to_csv("feature_correlations.csv")
 X_vif = model_df[MODEL_FEATURES].replace([np.inf,-np.inf],np.nan).dropna()
-# Standardize only for numerical stability; VIF itself is scale invariant.
+
 Xv = X_vif.copy()
 vif_rows=[]
 for i, f in enumerate(MODEL_FEATURES):
@@ -476,7 +459,7 @@ for i, f in enumerate(MODEL_FEATURES):
         vif_rows.append({"feature":f, "VIF":np.nan})
 save_csv(pd.DataFrame(vif_rows), "feature_vif.csv", index=False)
 
-# Lag ablation.
+
 ablation_specs = {
     "full": MODEL_FEATURES,
     "no_lag1": [f for f in MODEL_FEATURES if f != "target_lag1"],
@@ -494,7 +477,6 @@ for name, feats in ablation_specs.items():
                           "RMSE":rmse(y_test,p),"MAE":mae(y_test,p)})
 ablation_df=pd.DataFrame(ablation_rows)
 save_csv(ablation_df,"lag_ablation_results.csv",index=False)
-
 
 
 def logistic(t,L,k,t0):
@@ -532,9 +514,7 @@ def project_fit(fit, years):
 
 forecast_years=np.arange(LAST_ACTUAL_YEAR+1,LAST_ACTUAL_YEAR+FORECAST_HORIZON+1)
 
-# Diagnostic: does logistic fit the historical observations better than a simple
-# linear trend? This does not prove an S-curve; it tests whether logistic is a
-# useful descriptive approximation for each focal country.
+
 fit_rows=[]
 for country in COUNTRIES_TO_PLOT:
     c=model_df[model_df.country==country][["year",TARGET]].dropna()
@@ -554,11 +534,7 @@ for country in COUNTRIES_TO_PLOT:
                      "logistic_better_in_sample": bool(lrmse<rrmse) if np.isfinite(lrmse+rrmse) else np.nan})
 save_csv(pd.DataFrame(fit_rows),"logistic_fit_diagnostics.csv",index=False)
 
-# Kazakhstan scenarios are deliberately model-based sensitivity scenarios:
-# 1 conservative = recent linear trend (2018-last)
-# 2 baseline = full-history logistic
-# 3 accelerated = pre-stabilization logistic through 2017, carried forward as
-# a historical high-growth calibration rather than a claim about future policy.
+
 kaz=model_df[model_df.country=="Kazakhstan"][["year",TARGET]].dropna().sort_values("year")
 scenario_specs={
     "conservative_recent_linear_2018_last": ("linear",kaz[kaz.year>=2018]),
@@ -598,7 +574,7 @@ for name, weights in WEIGHT_SCENARIOS.items():
     d=model_df_for_index(idx)
     cor=idx.corr(baseline_series)
     t=d[d.year>VAL_END_YEAR]
-    # Same linear model for sensitivity; this is not a new claim about the best model.
+
     tr=d[d.year<=TRAIN_END_YEAR]
     lr_s=LinearRegression().fit(tr[MODEL_FEATURES],tr[TARGET])
     pred_s=lr_s.predict(t[MODEL_FEATURES])
@@ -612,11 +588,11 @@ for name, weights in WEIGHT_SCENARIOS.items():
         row[f"{c}_mean_abs_index_change"]=(b.loc[common]-s.loc[common]).abs().mean()
     weight_rows.append(row)
 
-    # Long-run trajectories for focal countries under each weighting scheme.
+
     for country in COUNTRIES_TO_PLOT:
         c=d[d.country==country][["year",TARGET]].sort_values("year")
         if c.empty: continue
-        # full-history logistic for weight sensitivity only
+
         try:
             yy=c[TARGET].to_numpy(float); tt=c.year.to_numpy(float)
             p0=[min(100,max(yy.max(),1)),.15,np.median(tt)]
@@ -632,7 +608,6 @@ weight_table=pd.DataFrame(weight_rows)
 save_csv(weight_table,"weight_sensitivity_results.csv",index=False)
 trajectory_table=pd.DataFrame(trajectory_rows)
 save_csv(trajectory_table,"weight_sensitivity_country_trajectories.csv",index=False)
-
 
 
 plt.figure(figsize=(8,5))
@@ -667,7 +642,7 @@ plt.xlabel("Year"); plt.ylabel("Connectivity Index (relative 0-100)")
 plt.title("Kazakhstan: model-based long-horizon scenarios")
 plt.legend(fontsize=8); plt.tight_layout(); savefig("kazakhstan_scenarios.png"); plt.close()
 
-# Baseline full-history logistic trajectories.
+
 projection_rows=[]
 for country in COUNTRIES_TO_PLOT:
     c=model_df[model_df.country==country][["year",TARGET]].dropna()
@@ -690,13 +665,10 @@ plt.title(f"Connectivity trajectories to {LAST_ACTUAL_YEAR+FORECAST_HORIZON}: sc
 plt.legend(fontsize=7,ncol=2); plt.tight_layout(); savefig("connectivity_25yr_projection.png"); plt.close()
 
 
-
 proxy = model_df.groupby("year")[["secondary_enroll","gdp_per_capita","urban_pop",TARGET]].agg(["mean","median","count"])
 proxy.to_csv("digital_divide_contextual_proxies.csv")
 
 save_csv(model_df,"digital_divide_panel.csv",index=False)
-
-
 
 
 print("\n"+"="*72)
@@ -715,4 +687,3 @@ print(weight_table.to_string(index=False))
 print("\nKazakhstan scenario endpoints:")
 print(scenario_df[scenario_df.year==LAST_ACTUAL_YEAR+FORECAST_HORIZON].to_string(index=False))
 print("\nDone. All new statistics should be copied into the manuscript only after this run completes.")
-

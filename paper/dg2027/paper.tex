@@ -12,13 +12,13 @@
 
 \begin{document}
 
-\title{Forecasting a Composite Digital Divide Index: Measurement Artifacts, Honest Baselines, and Convergence Evidence From 199 Countries}
+\title{Forecasting a Composite Digital Divide Index: Measurement Artifacts, Benchmarks, and Convergence Evidence}
 
 \author{\IEEEauthorblockN{Liana Rakhimzhanova}
 \IEEEauthorblockA{\textit{Graduate School of Public Policy} \\
 \textit{Nazarbayev University}\\
 Astana, Kazakhstan \\
-\textcolor{red}{[email -- required by the template]} \\
+liana.rakhimzhanova@nu.edu.kz \\
 ORCID: 0009-0005-0575-0788}
 }
 
@@ -26,7 +26,7 @@ ORCID: 0009-0005-0575-0788}
 \maketitle
 
 \begin{abstract}
-Composite connectivity indices are widely used to track the digital divide, yet their forecastability depends on construction choices that are rarely tested. We build a four-component Connectivity Index (Internet use, mobile and fixed-broadband subscriptions, electricity access) from World Bank data for 2002 to 2024 and evaluate one-year-ahead forecasts with a rolling-origin design over 2012 to 2024. We find that the common practice of reweighting the remaining components when one is missing produces artificial jumps: 7.9 percent of country-years with a change in component availability account for 70 percent of the squared error of a no-change forecast. Carrying components forward and requiring complete cases halves that error. On the corrected index, a pooled linear model with lagged socioeconomic predictors reduces root-mean-square error by 17 percent relative to persistence (the 95 percent cluster-bootstrap interval of the difference excludes zero), while random forest and XGBoost add nothing beyond it and per-country exponential smoothing and ARIMA do worse. Comparing weighting schemes by raw error reverses their ranking relative to a scale-free comparison. Internet adoption shows strong relative convergence (the Gini coefficient fell from 0.58 to 0.18), but the gap between high- and low-income countries widened from 44 to 69 percentage points. A hindcast shows that trend extrapolation overshot Kazakhstan's trajectory by about 20 index points over twelve years, so long-horizon scenarios should be reported with empirical error bands.
+Composite connectivity indices are a standard tool for tracking the digital divide, but few studies test whether such indices can be forecast or how their construction affects forecast accuracy. This paper builds a four-component Connectivity Index from World Bank data for 2002 to 2024 and evaluates one-year-ahead forecasts in a rolling-origin design over 2012 to 2024. A common construction rule, which reweights the remaining components when one is missing, produces spurious jumps in the index. Country-years with a change in component availability make up 7.9 percent of the sample and 70 percent of the squared error of a no-change forecast. Carrying components forward and requiring complete cases lowers that error by 30 percent on the same country-years. On the corrected index, a pooled linear model with lagged socioeconomic predictors reduces root-mean-square error by 17 percent relative to persistence, and the 95 percent cluster-bootstrap interval of the difference excludes zero. Random forest and XGBoost do not improve on the linear model, and per-country exponential smoothing and ARIMA perform worse. Ranking weighting schemes by raw error reverses the order obtained with scale-free error. Internet use converged in relative terms, with the Gini coefficient falling from 0.58 to 0.18, while the gap between high-income and low-income economies grew from 44 to 69 percentage points. A hindcast shows that trend scenarios fitted in 2012 overshot Kazakhstan's 2024 index by about 20 points.
 \end{abstract}
 
 \renewcommand{\IEEEkeywordsname}{Keywords}
@@ -36,77 +36,77 @@ digital divide, composite indicators, time-series forecasting, machine learning,
 
 \section{Introduction}
 
-Cross-country connectivity indices summarize several infrastructure indicators into one number that policymakers can rank and project. Their appeal hides two practical questions. First, does the index move because countries change, or because the data behind it change? Second, once that is settled, do machine learning (ML) models forecast the index better than simple benchmarks?
+Governments and international organizations use composite connectivity indices to compare countries and to set targets for digital access. An index of this kind combines several indicators, such as Internet use and broadband subscriptions, into a single score that can be ranked and projected forward. Two questions arise before such projections can inform policy. The first is whether year-to-year changes in the index reflect changes in connectivity or changes in which data happen to be reported. The second is whether machine learning (ML) models forecast the index better than simple statistical benchmarks.
 
-An earlier version of this study \cite{rakhimzhanova2026} constructed such an index and reported a modest gain of linear regression over persistence on a single 2022--2024 test window, with classical time-series baselines failing to produce valid forecasts. This paper revisits that design and makes four contributions:
-\begin{enumerate}
-\item We identify a measurement artifact in the common rule of reweighting available components, quantify its effect on forecast error, and propose a simple correction.
-\item We replace a single test window with a rolling-origin evaluation over 13 years, add working ARIMA, exponential smoothing, drift and pooled autoregressive baselines, and test significance with country-clustered resampling.
-\item We show that comparing index weightings by raw error is misleading and use errors scaled by each index's own persistence benchmark.
-\item We link forecasting to the divide itself through $\sigma$- and $\beta$-convergence analysis, and we hindcast long-horizon scenarios before applying them to Kazakhstan.
-\end{enumerate}
+An earlier version of this study \cite{rakhimzhanova2026} built a Connectivity Index from World Development Indicators (WDI) and found that linear regression improved modestly on persistence over a single 2022--2024 test window. Classical time-series baselines in that study did not produce valid forecasts. The present paper revises the design in four ways. It identifies a measurement artifact in the common rule of reweighting available components and quantifies its contribution to forecast error. It replaces the single test window with a rolling-origin evaluation over 13 years, adds working exponential smoothing, ARIMA, drift and pooled autoregressive benchmarks, and tests differences in accuracy with country-clustered resampling. It compares weighting schemes with errors scaled by each index's own persistence benchmark. Finally, it links the forecasts to the divide itself through a convergence analysis of Internet use and a hindcast of long-horizon scenarios, with a focus on Kazakhstan and its Central Asian neighbors.
+
+The main findings are as follows. The reweighting rule accounts for most of the forecast error in the original index. On the corrected index, a pooled linear model beats persistence by 17 percent, and tree ensembles do not improve on it. Middle-income economies are catching up with high-income ones, while the absolute gap for low-income economies has widened. Scenario curves fitted to past growth can miss by 12 to 18 index points over twelve years.
 
 \section{Related Work}
 
-Digital-divide research separates first-level gaps in physical access from second-level gaps in skills and use and third-level gaps in outcomes \cite{hargittai2002,vandijk2020,ragnedda2013}. Cross-country studies attribute most of the access gap to income, with human capital, infrastructure and regulation as secondary factors \cite{chinn2007}, and document that new technologies diffuse with long and heterogeneous lags \cite{comin2010}. A connectivity index of the kind studied here measures first-level access only.
+Research on the digital divide distinguishes first-level gaps in physical access, second-level gaps in skills and use, and third-level gaps in outcomes \cite{hargittai2002,vandijk2020,ragnedda2013}. Cross-country studies attribute most of the access gap to income, with human capital, infrastructure and regulation playing smaller roles \cite{chinn2007}. New technologies spread across countries with long and uneven adoption lags \cite{comin2010}. The index studied here measures first-level access only.
 
-Composite indicators require choices on normalization, weighting and missing data, and their rankings can be sensitive to all three \cite{nardo2008,saisana2005}. Forecasting practice, in turn, recommends rolling-origin evaluation rather than a single split \cite{tashman2000,bergmeir2012}, scale-free accuracy measures for comparing series of different scale \cite{hyndman2006}, and formal tests of predictive accuracy \cite{diebold1995}. Large forecasting comparisons have found that ML methods often fail to beat simple statistical benchmarks on short series \cite{makridakis2018}. Convergence analysis distinguishes falling dispersion ($\sigma$-convergence) from faster growth of laggards ($\beta$-convergence) \cite{barro1992}.
+Composite indicators require decisions on normalization, weighting and missing data, and country rankings can change with each of these decisions \cite{nardo2008,saisana2005}. Forecast evaluation for time series favors rolling-origin designs over a single train-test split \cite{tashman2000,bergmeir2012}, scale-free accuracy measures when series differ in scale \cite{hyndman2006}, and formal tests of equal predictive accuracy \cite{diebold1995}. Large forecasting comparisons report that ML methods often fail to beat simple statistical benchmarks on short series \cite{makridakis2018}. In growth economics, $\sigma$-convergence refers to falling cross-country dispersion and $\beta$-convergence to faster growth among initially lagging countries \cite{barro1992}.
 
-\section{Data and Methods}
+\section{Data and Index Construction}
 
-\subsection{Data and index construction}
+\subsection{Data}
 
-We use the World Bank World Development Indicators (WDI, release of 11 November 2026) \cite{wdi}: individuals using the Internet (\% of population), mobile subscriptions per 100 people (capped at 150 to limit multi-SIM effects), fixed broadband subscriptions per 100 people, and access to electricity (\%), for 217 economies after removing regional aggregates. A year enters the index only if each component is reported by at least 100 economies, which retains 2002--2024; in 2000--2001 broadband coverage was 44 and 79 economies.
+The analysis uses the WDI release of 11 November 2026 \cite{wdi} for 217 economies, after removing regional and income aggregates. The four index components are individuals using the Internet as a percentage of the population, mobile cellular subscriptions per 100 people, fixed broadband subscriptions per 100 people, and access to electricity as a percentage of the population. Mobile subscriptions are capped at 150 to limit the effect of multiple SIM cards. A year enters the index only if every component is reported by at least 100 economies. This rule retains 2002--2024 and excludes 2000 and 2001, when broadband data covered 44 and 79 economies.
 
-Each component $x$ is min-max normalized within year $t$,
+\subsection{Index}
+
+Each component $x$ is normalized within year $t$ as
 \begin{equation}
 N_{c,t}(x) = 100\,\frac{x_{c,t}-\min_t x}{\max_t x-\min_t x},
 \end{equation}
-and the baseline index is $X_{c,t}=0.4I+0.2M+0.2B+0.2E$. The index is therefore a relative position among reporting countries, not a percentage of connected people.
+and the baseline index is $X_{c,t}=0.4I+0.2M+0.2B+0.2E$, where $I$, $M$, $B$ and $E$ denote the normalized Internet, mobile, broadband and electricity components. The index therefore measures an economy's position among reporting economies in a given year. It is not a share of the population that is connected.
 
-\textbf{Renormalized versus corrected index.} The original rule replaces a missing component by reweighting the available ones. We call this the \emph{renormalized} index. Its flaw is that a country whose Internet and broadband series stop being reported is suddenly scored on electricity alone, which is often near 100. The \emph{corrected} index carries each raw component forward within country for at most three years (past values only) and is defined only when all four components are available. It covers 208 economies.
+The original construction handles a missing component by reweighting the available components so that their weights sum to one. We call this the renormalized index. When an economy stops reporting Internet use, mobile and broadband subscriptions, its score is computed from electricity access alone, which is close to 100 in most small and high-income economies. The corrected index carries each raw component forward within an economy for at most three years, using past values only, and is defined only when all four components are available. The corrected index covers 208 economies.
 
-\subsection{Forecasting set-up}
+\section{Experimental Design}
 
-The target is $X_{c,t}$. Predictors are its first two lags and the previous year's log GDP per capita (constant USD), electricity access, mobile subscriptions, gross secondary enrollment and urban population share, forward-filled within country only. Using year-$t$ socioeconomic values, as some designs do, leaks information that is not available at the forecast origin; we report its effect separately. The modeling sample contains 3,508 country-years from 196 economies (2004--2024).
+\subsection{Forecasting models}
 
-We compare eight forecasters: (i) naive persistence $\hat y_t=y_{t-1}$; (ii) random walk with drift (mean past change); (iii) per-country damped Holt exponential smoothing (ETS); (iv) per-country ARIMA(1,1,0) with drift; (v) a pooled AR(2) on the two lags only; (vi) pooled linear regression with all predictors; (vii) random forest (300 trees, minimum leaf 5) \cite{breiman2001}; and (viii) XGBoost (300 trees, depth 3, learning rate 0.05) \cite{chen2016}. Tree models are also trained on the change $y_t-y_{t-1}$, because trees cannot extrapolate levels.
+The target is $X_{c,t}$. The predictors are the first two lags of the index and the previous year's values of log GDP per capita in constant 2015 US dollars, electricity access, mobile subscriptions, gross secondary enrollment and urban population share. Missing predictor values are filled forward within each economy. Predictors from year $t$ itself would not be known at the forecast origin, so the main analysis uses year $t-1$ values and reports the effect of using year $t$ values separately. The modeling sample has 3,508 country-years from 196 economies between 2004 and 2024.
+
+Eight forecasters are compared. Naive persistence sets $\hat y_t=y_{t-1}$. The drift model adds the mean past annual change of the economy. Damped Holt exponential smoothing (ETS) and ARIMA(1,1,0) with drift, estimated by conditional least squares, are fitted separately to each economy. A pooled AR(2) uses the two lags only. Pooled linear regression uses all predictors. The random forest \cite{breiman2001} has 300 trees, a minimum leaf size of 5 and half of the features considered at each split. XGBoost \cite{chen2016} has 300 trees of depth 3, a learning rate of 0.05, and row and column subsampling of 0.8. Because trees cannot extrapolate beyond the range of the training target, both tree models are also trained on the annual change $y_t-y_{t-1}$.
 
 \subsection{Evaluation}
 
-For each test year $Y\in\{2012,\dots,2024\}$ all models are reestimated on data before $Y$ and forecast $Y$ one year ahead. Accuracy is the root-mean-square error (RMSE), its ratio to the naive RMSE (relative RMSE, the scale-free measure), and mean absolute error (MAE). Forecast rows without a valid prediction from every model are dropped, leaving 2,335 forecasts for 193 economies on the corrected index. Country-year errors are not independent, so we compute 95\% intervals for RMSE differences by resampling countries (2,000 draws). We also apply a Diebold--Mariano test \cite{diebold1995} to the 13 yearly mean loss differences. For comparability with the earlier study, we also report the fixed split with training through 2021 and testing on 2022--2024.
+For each test year $Y$ from 2012 to 2024, all models are estimated on data before $Y$ and produce a one-year-ahead forecast for $Y$. The per-economy models therefore use between 10 and 22 annual observations. Accuracy is measured by the root-mean-square error (RMSE), the mean absolute error (MAE) and the ratio of each model's RMSE to that of the naive forecast, called relative RMSE. Only forecasts for which every model produces a prediction are kept, which leaves 2,335 forecasts for 193 economies on the corrected index. Errors are correlated within economies, so 95\% intervals for RMSE differences are obtained by resampling economies with replacement 2,000 times. A Diebold--Mariano test \cite{diebold1995} with a lag-one autocovariance correction is applied to the 13 yearly mean loss differences. To compare with the earlier study, results are also reported for a fixed split with training through 2021 and testing on 2022--2024.
 
 \subsection{Convergence and scenario hindcast}
 
-For the 164 economies with complete Internet-use data for 2005--2024, we track the cross-country standard deviation, coefficient of variation and Gini coefficient ($\sigma$-convergence), and estimate
+For the 164 economies with complete Internet-use data for 2005--2024, $\sigma$-convergence is measured by the cross-country standard deviation and Gini coefficient of Internet use. $\beta$-convergence is estimated as
 \begin{equation}
 g_c=\alpha+\beta\,\operatorname{logit}(u_{c,2005})+\varepsilon_c ,
 \end{equation}
-where $u$ is the Internet-use share and $g_c$ is the average annual change in $\operatorname{logit}(u_c)$ between 2005 and 2024. The logit transform removes the mechanical slowdown near 100\%. $\beta<0$ indicates catch-up.
+where $u_c$ is the Internet-use share of economy $c$ and $g_c$ is the average annual change in $\operatorname{logit}(u_c)$ from 2005 to 2024. The logit transform removes the mechanical slowdown of growth as use approaches 100\%, and a negative $\beta$ indicates that laggards grew faster.
 
-Long-horizon scenarios are judged by a hindcast. For 147 economies with an index series starting by 2004, we fit three scenario generators to data through 2012: no change, a linear trend on the last seven years (bounded to $[0,100]$), and a logistic curve. We then score them on 2013--2024.
+Long-horizon scenarios are assessed with a hindcast. For the 147 economies whose corrected index starts by 2004, three scenario generators are fitted to data through 2012 and scored against 2013--2024. The generators are no change, a linear trend fitted to the last seven years and bounded to $[0,100]$, and a logistic curve whose ceiling lies between the highest observed value and 100.
 
 \section{Results}
 
 \subsection{The renormalization artifact}
 
-Under the renormalized index, the naive forecast has a rolling RMSE of 4.52 points (2,541 forecasts). Only 7.9\% of these country-years involve a change in the number of available components, yet they account for 69.7\% of the squared error. In 2023, when mobile and broadband reporting thinned, the naive RMSE was 20.4 for such rows and 2.1 for all others. Several small economies jumped to an index of 100 because only electricity remained. Fig.~\ref{fig:artifact} shows that the corrected index removes these spikes: the naive RMSE falls to 2.62 and is stable across years.
+Under the renormalized index, the naive forecast has a rolling RMSE of 4.52 index points across 2,541 forecasts. Country-years in which the number of available components changes make up 7.9\% of these forecasts and 69.7\% of the squared error. In 2023, when fewer economies reported mobile and broadband data, the naive RMSE was 20.4 for such country-years and 2.1 for the rest. Turkmenistan, Samoa and Tuvalu, among others, received an index of 100 in 2023 and 2024 because only electricity access remained. Fig.~\ref{fig:artifact} shows that these error spikes disappear in the corrected index. On the 2,400 country-years forecast under both versions, the naive RMSE falls from 3.72 to 2.60, a reduction of 30\%, and the linear RMSE falls from 3.38 to 2.17.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig1.pdf}
-\caption{One-year-ahead naive forecast error by test year. Reweighting missing components creates error spikes (2018--2019, 2023) that disappear once components are carried forward and complete cases are required.}
+\caption{Naive one-year-ahead forecast error by test year. Reweighting missing components produces error spikes in 2018--2019 and 2023 that are absent from the corrected index.}
 \label{fig:artifact}
 \end{figure}
 
-The same artifact explains why the absolute errors of the earlier single-split study are not reproducible on the current WDI release. With the renormalized index on 2022--2024, we obtain naive and linear RMSEs of 6.34 and 6.06 (597 test rows), compared with 4.58 and 4.30 reported earlier \cite{rakhimzhanova2026}. The relative gain is similar, but the absolute level depends on which countries happen to lose a component in the test years.
+The absolute errors of the earlier single-split study cannot be reproduced on the current WDI release. With the renormalized index and the 2022--2024 test window, the naive and linear RMSEs are 6.34 and 6.06 over 597 test rows, compared with 4.58 and 4.30 in the earlier report \cite{rakhimzhanova2026}. The relative improvement is similar, but the absolute level depends on which economies lose a component in the test years and on revisions between data releases.
 
-\subsection{Forecasting accuracy on the corrected index}
+\subsection{Forecast accuracy on the corrected index}
 
-Table~\ref{tab:main} reports the rolling-origin results. All pooled models beat persistence, and the improvements are statistically significant under both the cluster bootstrap and the Diebold--Mariano test. Linear regression has the lowest RMSE (2.18; relative RMSE 0.83) and beats persistence in 11 of 13 test years. Most of the gain comes from the two lags: the AR(2) alone reaches 0.87. The socioeconomic predictors add a smaller but consistent improvement (linear minus AR(2): $-0.09$, 95\% CI $[-0.12,-0.07]$; Diebold--Mariano $p=0.075$).
+Table~\ref{tab:main} reports the rolling-origin results. All pooled models improve on persistence, and the improvements are significant under both the cluster bootstrap and the Diebold--Mariano test. Linear regression has the lowest RMSE (2.18, relative RMSE 0.83) and beats persistence in 11 of the 13 test years. The two lags account for most of the gain, since the AR(2) alone reaches a relative RMSE of 0.87. The socioeconomic predictors reduce the RMSE by a further 0.09 (95\% CI $[-0.12,-0.07]$), although the Diebold--Mariano test for this difference gives $p=0.075$.
 
 \begin{table}[t]
-\caption{Rolling-origin one-year-ahead accuracy, corrected index, 2012--2024 (2,335 forecasts, 193 economies)}
+\caption{Rolling-origin one-year-ahead accuracy on the corrected index, 2012--2024 (2,335 forecasts, 193 economies)}
 \label{tab:main}
 \centering
 \footnotesize
@@ -127,21 +127,23 @@ XGBoost & 2.23 & 1.62 & 0.85 & $-0.39$ [$-0.45$, $-0.33$] & $<$0.001 \\
 \end{tabular}}
 \vspace{2pt}
 
-\footnotesize $^\dagger$Fitted per country. Rel.: RMSE relative to naive. CI: country-cluster bootstrap. DM: Diebold--Mariano test on 13 yearly mean loss differences.
+\footnotesize $^\dagger$Fitted separately to each economy. Rel.: RMSE relative to naive. CI: country-cluster bootstrap. DM: Diebold--Mariano test on 13 yearly mean loss differences.
 \end{table}
 
-The ML models do not improve on the linear model. Training random forest and XGBoost on the annual change rather than the level brings them level with it (RMSE 2.17 and 2.19), but not beyond. Per-country ETS and ARIMA perform worst among the non-naive models: with about 15 annual observations per country, they over-react to short bursts that pooled models average out. This mirrors the general finding that simple pooled benchmarks are hard to beat on short series \cite{makridakis2018}.
+The tree ensembles match the linear model but do not improve on it. Trained on the annual change, random forest and XGBoost reach RMSEs of 2.17 and 2.19. To check whether this result depends on the chosen settings, 24 configurations were evaluated, varying leaf size and feature fraction for the random forest and depth and learning rate for XGBoost, each trained on levels and on changes. The best configuration, selected after seeing the test results, reached a relative RMSE of 0.82 against 0.83 for the linear model. The per-economy ETS and ARIMA models perform worst among the non-naive methods. With 10 to 22 annual observations per economy, they react strongly to short bursts of growth that pooled models average out. This pattern agrees with large forecasting comparisons, in which simple benchmarks are hard to beat on short series \cite{makridakis2018}.
 
-Two further checks support this reading. Using year-$t$ instead of year-$(t-1)$ socioeconomic predictors changes the 2022--2024 linear RMSE only from 1.695 to 1.690, so leakage is not what drives the gain. In permutation importance, the first lag dominates (RMSE increase 29.2 when shuffled), followed by electricity access (0.28) and log GDP (0.06). Removing both lags raises the linear RMSE from 1.70 to 10.46. The predictors therefore act as small corrections to persistence, not as independent drivers.
+Two further checks support this reading. Replacing year-$(t-1)$ predictors with year-$t$ predictors changes the fixed-split linear RMSE from 1.695 to 1.690, so information leakage does not explain the gain. In permutation importance on the fixed split, shuffling the first lag raises the RMSE by 29.2 points, compared with 0.28 for electricity access and 0.06 for log GDP. Removing both lags raises the linear RMSE from 1.70 to 10.46. The socioeconomic predictors therefore adjust the persistence forecast slightly and carry little information on their own.
 
-For the focal economies, the linear model reduces the one-year error for Kazakhstan from 1.87 (naive) to 0.92 and for Kyrgyzstan from 3.10 to 2.20. For Tajikistan it barely helps (3.44 to 3.35). For Uzbekistan, per-country ETS is best (2.54 versus 2.94 for linear), consistent with its unusually fast recent acceleration.
+The choice of carry-forward limit has little effect. Relative RMSE of the linear model is 0.85 with no carry-forward, 0.85 with one year, 0.83 with three years and 0.84 with five years, while the number of forecasts ranges from 2,133 to 2,439.
 
-\subsection{Weight sensitivity}
+Among the focal economies, the linear model lowers the one-year error for Kazakhstan from 1.87 to 0.92 and for Kyrgyzstan from 3.10 to 2.20. For Tajikistan the gain is small (3.44 to 3.35). For Uzbekistan, the per-economy ETS model performs best (2.54 against 2.94 for linear regression), which is consistent with its unusually rapid growth after 2018.
 
-Table~\ref{tab:weights} compares four weighting schemes and a fixed-base normalization, which uses pooled 2002--2024 minima and maxima instead of within-year ones. All alternatives correlate at 0.993 or more with the baseline, yet country trajectories move: Uzbekistan's index shifts by 4.8 points on average under infrastructure-balanced weights.
+\subsection{Sensitivity to weights and normalization}
+
+Table~\ref{tab:weights} compares four weighting schemes and a fixed-base normalization that uses the pooled 2002--2024 minimum and maximum of each component. All variants correlate with the baseline at 0.993 or higher, yet individual trajectories change. Under infrastructure-balanced weights, for example, Uzbekistan's index differs from the baseline by 4.8 points on average.
 
 \begin{table}[t]
-\caption{Weighting and normalization sensitivity (corrected index, rolling origin)}
+\caption{Sensitivity to weighting and normalization (corrected index, rolling origin)}
 \label{tab:weights}
 \centering
 \footnotesize
@@ -159,27 +161,29 @@ Baseline, fixed-base norm. & 0.993 & 2.42 & 1.81 & 0.75 & 0.79 & 0.39 \\
 \end{tabular}}
 \vspace{2pt}
 
-\footnotesize $r$: correlation with baseline. Naive/Linear: RMSE. Rel.: linear/naive. KAZ, UZB: mean absolute difference from the baseline trajectory (index points). Samples differ slightly from Table~\ref{tab:main} because per-country models are not required here.
+\footnotesize $r$: correlation with the baseline index. Naive, Linear: RMSE. Rel.: linear RMSE divided by naive RMSE. KAZ, UZB: mean absolute difference from the baseline trajectory in index points. The sample differs slightly from Table~\ref{tab:main} because per-economy models are not required here.
 \end{table}
 
-Ranked by raw linear RMSE, the infrastructure-balanced weights look best (2.09) and the Internet-dominant weights worst (2.24). Ranked by relative RMSE, the order flips: Internet-dominant is best (0.81) and infrastructure-balanced is second-worst (0.86). Raw errors partly reflect how volatile each index is, as shown by the naive column, so they should not be used to choose weights. The fixed-base normalization gives the largest relative gain (0.75). This suggests that part of the year-to-year noise comes from movements of the annual minimum and maximum countries rather than from the country being forecast.
+The two ways of ranking the schemes disagree. By raw linear RMSE, the infrastructure-balanced weights perform best (2.09) and the Internet-dominant weights worst (2.24). By relative RMSE, the Internet-dominant weights perform best (0.81) and the infrastructure-balanced weights second worst (0.86). The naive column shows why: raw errors largely reflect how volatile each version of the index is, so they are a poor basis for choosing weights. The fixed-base normalization yields the lowest relative RMSE (0.75), which suggests that part of the year-to-year noise in the baseline index comes from changes in the economies that define the annual minimum and maximum.
 
-\subsection{Convergence of the divide}
+\subsection{Convergence of Internet use}
 
-Internet adoption converged strongly in relative terms (Fig.~\ref{fig:conv}). Across the 164-economy balanced panel, mean use rose from 20.8\% to 73.4\% between 2005 and 2024, and the Gini coefficient fell from 0.58 to 0.18. The logit growth regression gives $\beta=-0.017$ (SE 0.002, $p<0.001$, $R^2=0.29$), and $-0.032$ conditional on income group, so laggards grew faster. Absolute gaps tell a different story. The cross-country standard deviation rose until 2013 (29.0 points) before falling to 24.4. The gap between high- and low-income economies widened from 43.8 points in 2005 to 71.3 in 2020 and was still 68.8 in 2024, while the gap to lower-middle-income economies narrowed from a peak of 55.2 (2010) to 35.6. Convergence is therefore real for middle-income countries but has not yet reached the poorest.
+Internet use converged strongly in relative terms (Fig.~\ref{fig:conv}). In the balanced panel of 164 economies, mean use rose from 20.8\% in 2005 to 73.4\% in 2024, and the Gini coefficient fell from 0.58 to 0.18. The growth regression gives $\beta=-0.017$ (SE 0.002, $p<0.001$, $R^2=0.29$), or $-0.032$ when income-group effects are included, so economies with lower initial use grew faster.
+
+Absolute gaps followed a different path. The cross-country standard deviation rose to 29.0 points in 2013 and then fell to 24.4 in 2024. The gap between high-income and low-income economies widened from 43.8 points in 2005 to 71.3 in 2020 and stood at 68.8 in 2024. The gap between high-income and lower-middle-income economies peaked at 55.2 in 2010 and narrowed to 35.6 by 2024. Middle-income economies are catching up, but low-income economies have not yet started to close the absolute gap.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig2.pdf}
-\caption{Mean Internet use by World Bank income group (balanced panel of 164 economies) with Kazakhstan and Tajikistan.}
+\caption{Mean Internet use by World Bank income group in the balanced panel of 164 economies, with Kazakhstan and Tajikistan.}
 \label{fig:conv}
 \end{figure}
 
-Central Asia grew faster than its starting level predicts: a regional indicator in the growth regression adds 0.076 logit points per year ($p<0.001$). Within the region, outcomes diverged. Kazakhstan, Kyrgyzstan and Uzbekistan reached 89--93\% Internet use by 2024, while Tajikistan reached 55.8\%. On the corrected index, Kazakhstan rose from rank 115 (2005) to 59 (2015) and then slipped to 71 (2024) as others caught up. Uzbekistan climbed from 123 to 60 between 2015 and 2024 and now scores above Kazakhstan (80.7 versus 78.6). Tajikistan fell from 131 to 142. Kazakhstan's post-2015 plateau is thus a relative one: its access kept growing, but more slowly than its peers'.
+The four Central Asian economies with complete data (Kazakhstan, Kyrgyzstan, Tajikistan and Uzbekistan) grew faster than their initial levels predict. A regional indicator in the growth regression adds 0.076 logit points per year ($p<0.001$). Turkmenistan is excluded because its Internet-use series is incomplete. Within the region, outcomes diverged. Kazakhstan, Kyrgyzstan and Uzbekistan reached 89--93\% Internet use by 2024, against 55.8\% in Tajikistan. On the corrected index, Kazakhstan scored above 33\% of economies in 2005, 70\% in 2015 and 62\% in 2024. Uzbekistan moved from 38\% in 2015 to 68\% in 2024 and now scores above Kazakhstan (80.7 against 78.6). Tajikistan stayed near the bottom quartile, at 24\% in both 2005 and 2024. Kazakhstan's decline after 2015 is relative. Its access continued to grow, but more slowly than that of its peers.
 
-\subsection{Hindcasting long-horizon scenarios}
+\subsection{Hindcast of long-horizon scenarios}
 
-Fig.~\ref{fig:hind} reports the hindcast. All three scenario generators lose accuracy quickly with horizon. After 12 years the RMSE is 18.6 index points for no change, 14.3 for the recent linear trend and 12.3 for the logistic curve. The logistic curve is the best generator on average, but it is not reliable for any single country. For Kazakhstan, scenarios calibrated in 2012, at the end of its fastest growth, overshot the 2024 value by 21.4 (linear) and 18.4 (logistic) points, while no change undershot by 10.0. Recent-trend extrapolation, which an analyst might call conservative, was in fact the most optimistic.
+Fig.~\ref{fig:hind} shows that all three scenario generators lose accuracy quickly as the horizon lengthens. Twelve years after calibration, the RMSE is 18.6 index points for no change, 14.3 for the recent linear trend and 12.3 for the logistic curve. The logistic curve performs best on average but can still miss badly for individual economies. For Kazakhstan, curves fitted in 2012, at the end of its fastest growth, overestimated the 2024 index by 21.4 points (linear trend) and 18.4 points (logistic), while the no-change scenario underestimated it by 10.0 points.
 
 \begin{figure}[t]
 \centering
@@ -188,41 +192,43 @@ Fig.~\ref{fig:hind} reports the hindcast. All three scenario generators lose acc
 \label{fig:hind}
 \end{figure}
 
-Applied to Kazakhstan's 2024 index of 78.6, the logistic scenario gives 78.8 for 2035 and the recent linear trend gives 88.4. The hindcast implies that a twelve-year error of 12--18 points is typical, so these values are best read as a range of plausible relative positions, not forecasts. The earlier study's 2049 logistic values are also not robust to data vintage. Re-estimating them on the current release with the renormalized index gives 79.9 (full history) and 90.3 (calibration to 2017), compared with 77.4 and 77.7 reported before.
+From Kazakhstan's 2024 index of 78.6, the logistic scenario gives 78.8 for 2035 and the recent linear trend gives 88.4. Given twelve-year hindcast errors of 12 to 18 points, these values describe a range of plausible relative positions and should not be read as point forecasts. The 2049 projections of the earlier study also depend on the data release. Re-estimating its logistic curves on the current release with the renormalized index gives 79.9 for the full history and 90.3 for calibration to 2017, compared with 77.4 and 77.7 reported before.
 
-\section{Discussion and Limitations}
+\section{Discussion}
 
-Three practical lessons follow. First, the construction of a composite index can generate more forecast error than the forecasting model removes. Reweighting available components is convenient but turns reporting gaps into apparent changes in connectivity, so missing-data handling deserves the same scrutiny as weighting \cite{nardo2008,saisana2005}. Second, once the index is clean, a pooled linear model with two lags and a few lagged covariates is a strong, interpretable forecaster. Tree ensembles match it but do not beat it, and per-country classical models are too noisy on annual data. Third, weighting schemes should be compared on scale-free errors, because raw errors mostly measure how volatile each index is.
+The results carry three lessons for the use of composite indices in forecasting. First, index construction can introduce more error than a forecasting model removes. Reweighting the available components is convenient, but it turns gaps in reporting into apparent changes in connectivity, so the handling of missing data deserves the same scrutiny as the choice of weights \cite{nardo2008,saisana2005}. Second, once the index is corrected, a pooled linear model with two lags and a few lagged covariates is an accurate and interpretable forecaster. Tree ensembles reach the same accuracy without improving on it, and per-economy classical models are too noisy on annual data. Third, weighting schemes should be compared with scale-free error measures, because raw errors mostly reflect how volatile each index is.
 
-For policy, the convergence results qualify a headline of rapid catch-up. Middle-income countries, including most of Central Asia, are closing the access gap, while low-income countries remain far behind in absolute terms. For Kazakhstan, the plateau after 2015 reflects slower growth than its peers rather than saturation. Uzbekistan's recent overtaking shows how quickly relative positions can change.
+For policy, the convergence results qualify the common picture of rapid global catch-up. Middle-income economies, including most of Central Asia, are closing the access gap, while low-income economies remain far behind in absolute terms. In Kazakhstan, the index plateau after 2015 reflects faster growth among peer economies, while its own access kept rising. Uzbekistan's rise above Kazakhstan shows how quickly relative positions can change within a decade.
 
-The study has limitations. The index measures first-level access only and says nothing about skills, quality of use or outcomes \cite{hargittai2002,vandijk2020}. Within-year normalization makes it relative, so a country can lose position while improving in absolute terms. The fixed-base variant mitigates this. WDI series are revised between releases, which changes absolute error levels. Hyperparameters of the tree models were not tuned within each rolling window, which may understate their potential slightly. Finally, carrying components forward for up to three years assumes slow change and may smooth genuine breaks.
+\section{Limitations}
+
+Several limitations remain. The index measures first-level access only and does not capture skills, quality of use or outcomes \cite{hargittai2002,vandijk2020}. Within-year normalization makes the index relative, so an economy can lose position while improving in absolute terms. The fixed-base variant reduces this problem but does not remove it. Requiring complete cases excludes nine economies with persistently missing components, most of them small territories, and the results do not apply to them. WDI series are revised between releases, which changes absolute error levels, as the comparison with the earlier study shows. The Diebold--Mariano test rests on only 13 yearly loss differences and therefore has limited power, and the cluster bootstrap treats economies as independent, so global shocks that affect all economies in the same year are not fully accounted for. The tree models were not tuned within each rolling window. The supplementary grid partly addresses this, but its best configuration was chosen after seeing the test results, which favors the tree models. The ETS and ARIMA specifications were fixed and not selected automatically for each economy. Income groups in the convergence analysis follow the current World Bank classification, so economies that changed group since 2005 are assigned to their present group. Finally, the logistic and linear scenario generators are simple, and the hindcast covers a single calibration year.
 
 \section{Conclusion}
 
-A rolling, cluster-robust evaluation of a corrected Connectivity Index shows that its one-year-ahead values are predictable. A pooled linear model reduces error by 17\% relative to persistence, and ML ensembles offer no further gain. The largest improvement, however, comes from fixing how missing components are handled, which halves the naive error. Composite digital-divide indices should be audited for such artifacts before they are forecast, and long-horizon scenarios should be published with hindcast-based error bands.
+This paper evaluated forecasts of a corrected Connectivity Index with a rolling-origin design and cluster-robust inference. One-year-ahead values of the index are predictable. A pooled linear model reduces error by 17\% relative to persistence, and tree ensembles offer no further gain. A larger improvement comes from correcting how missing components are handled, which lowers the naive error by 30\% on the same country-years. Composite digital-divide indices should be checked for such artifacts before they are forecast, and long-horizon scenarios should be reported together with hindcast-based error bands.
 
 \section*{Data and Code Availability}
 All data are public WDI series. Code to rebuild the index and reproduce every table and figure is available at \url{https://github.com/lianaphoenix/digital-divide-forecasting}.
 
 \begin{thebibliography}{00}
-\bibitem{rakhimzhanova2026} L. Rakhimzhanova and A. Shamsadinov, ``Forecasting the digital divide: A comparative machine learning study of ICT access trajectories,'' Research Square preprint, Oct. 2026, doi: 10.21203/rs.3.rs-11283628/v1.
-\bibitem{hargittai2002} E. Hargittai, ``Second-level digital divide: Differences in people's online skills,'' \textit{First Monday}, vol. 7, no. 4, 2002.
-\bibitem{vandijk2020} J. van Dijk, \textit{The Digital Divide}. Cambridge, U.K.: Polity Press, 2020.
-\bibitem{ragnedda2013} M. Ragnedda and G. W. Muschert, Eds., \textit{The Digital Divide: The Internet and Social Inequality in International Perspective}. London, U.K.: Routledge, 2013.
-\bibitem{chinn2007} M. D. Chinn and R. W. Fairlie, ``The determinants of the global digital divide: A cross-country analysis of computer and internet penetration,'' \textit{Oxford Econ. Papers}, vol. 59, no. 1, pp. 16--44, 2007.
-\bibitem{comin2010} D. Comin and B. Hobijn, ``An exploration of technology diffusion,'' \textit{Amer. Econ. Rev.}, vol. 100, no. 5, pp. 2031--2059, 2010.
-\bibitem{nardo2008} OECD and JRC, \textit{Handbook on Constructing Composite Indicators: Methodology and User Guide}. Paris, France: OECD Publishing, 2008.
-\bibitem{saisana2005} M. Saisana, A. Saltelli, and S. Tarantola, ``Uncertainty and sensitivity analysis techniques as tools for the quality assessment of composite indicators,'' \textit{J. Roy. Statist. Soc. A}, vol. 168, no. 2, pp. 307--323, 2005.
-\bibitem{tashman2000} L. J. Tashman, ``Out-of-sample tests of forecasting accuracy: An analysis and review,'' \textit{Int. J. Forecasting}, vol. 16, no. 4, pp. 437--450, 2000.
-\bibitem{bergmeir2012} C. Bergmeir and J. M. Ben\'itez, ``On the use of cross-validation for time series predictor evaluation,'' \textit{Inf. Sci.}, vol. 191, pp. 192--213, 2012.
-\bibitem{hyndman2006} R. J. Hyndman and A. B. Koehler, ``Another look at measures of forecast accuracy,'' \textit{Int. J. Forecasting}, vol. 22, no. 4, pp. 679--688, 2006.
-\bibitem{diebold1995} F. X. Diebold and R. S. Mariano, ``Comparing predictive accuracy,'' \textit{J. Bus. Econ. Statist.}, vol. 13, no. 3, pp. 253--263, 1995.
-\bibitem{makridakis2018} S. Makridakis, E. Spiliotis, and V. Assimakopoulos, ``Statistical and machine learning forecasting methods: Concerns and ways forward,'' \textit{PLoS ONE}, vol. 13, no. 3, e0194889, 2018.
-\bibitem{barro1992} R. J. Barro and X. Sala-i-Martin, ``Convergence,'' \textit{J. Political Econ.}, vol. 100, no. 2, pp. 223--251, 1992.
-\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001.
-\bibitem{chen2016} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 785--794.
-\bibitem{wdi} World Bank, ``World Development Indicators,'' World Bank Open Data, release of Nov. 11, 2026. [Online]. Available: https://data.worldbank.org
+\bibitem{rakhimzhanova2026} L. Rakhimzhanova and A. Shamsadinov, ``Forecasting the digital divide: A comparative machine learning study of ICT access trajectories,'' Research Square preprint, Oct. 2026, doi: \href{https://doi.org/10.21203/rs.3.rs-11283628/v1}{10.21203/rs.3.rs-11283628/v1}.
+\bibitem{hargittai2002} E. Hargittai, ``Second-level digital divide: Differences in people's online skills,'' \textit{First Monday}, vol. 7, no. 4, Apr. 2002, doi: \href{https://doi.org/10.5210/fm.v7i4.942}{10.5210/fm.v7i4.942}.
+\bibitem{vandijk2020} J. van Dijk, \textit{The Digital Divide}. Cambridge, U.K.: Polity Press, 2020, ISBN 978-1-5095-3445-6.
+\bibitem{ragnedda2013} M. Ragnedda and G. W. Muschert, Eds., \textit{The Digital Divide: The Internet and Social Inequality in International Perspective}. London, U.K.: Routledge, 2013, doi: \href{https://doi.org/10.4324/9780203069769}{10.4324/9780203069769}.
+\bibitem{chinn2007} M. D. Chinn and R. W. Fairlie, ``The determinants of the global digital divide: A cross-country analysis of computer and internet penetration,'' \textit{Oxford Econ. Papers}, vol. 59, no. 1, pp. 16--44, 2007, doi: \href{https://doi.org/10.1093/oep/gpl024}{10.1093/oep/gpl024}.
+\bibitem{comin2010} D. Comin and B. Hobijn, ``An exploration of technology diffusion,'' \textit{Amer. Econ. Rev.}, vol. 100, no. 5, pp. 2031--2059, 2010, doi: \href{https://doi.org/10.1257/aer.100.5.2031}{10.1257/aer.100.5.2031}.
+\bibitem{nardo2008} OECD and European Commission Joint Research Centre, \textit{Handbook on Constructing Composite Indicators: Methodology and User Guide}. Paris, France: OECD Publishing, 2008, doi: \href{https://doi.org/10.1787/9789264043466-en}{10.1787/9789264043466-en}.
+\bibitem{saisana2005} M. Saisana, A. Saltelli, and S. Tarantola, ``Uncertainty and sensitivity analysis techniques as tools for the quality assessment of composite indicators,'' \textit{J. Roy. Statist. Soc. A}, vol. 168, no. 2, pp. 307--323, 2005, doi: \href{https://doi.org/10.1111/j.1467-985X.2005.00350.x}{10.1111/j.1467-985X.2005.00350.x}.
+\bibitem{tashman2000} L. J. Tashman, ``Out-of-sample tests of forecasting accuracy: An analysis and review,'' \textit{Int. J. Forecasting}, vol. 16, no. 4, pp. 437--450, 2000, doi: \href{https://doi.org/10.1016/S0169-2070(00)00065-0}{10.1016/S0169-2070(00)00065-0}.
+\bibitem{bergmeir2012} C. Bergmeir and J. M. Ben\'itez, ``On the use of cross-validation for time series predictor evaluation,'' \textit{Inf. Sci.}, vol. 191, pp. 192--213, 2012, doi: \href{https://doi.org/10.1016/j.ins.2011.12.028}{10.1016/j.ins.2011.12.028}.
+\bibitem{hyndman2006} R. J. Hyndman and A. B. Koehler, ``Another look at measures of forecast accuracy,'' \textit{Int. J. Forecasting}, vol. 22, no. 4, pp. 679--688, 2006, doi: \href{https://doi.org/10.1016/j.ijforecast.2006.03.001}{10.1016/j.ijforecast.2006.03.001}.
+\bibitem{diebold1995} F. X. Diebold and R. S. Mariano, ``Comparing predictive accuracy,'' \textit{J. Bus. Econ. Statist.}, vol. 13, no. 3, pp. 253--263, 1995, doi: \href{https://doi.org/10.1080/07350015.1995.10524599}{10.1080/07350015.1995.10524599}.
+\bibitem{makridakis2018} S. Makridakis, E. Spiliotis, and V. Assimakopoulos, ``Statistical and machine learning forecasting methods: Concerns and ways forward,'' \textit{PLoS ONE}, vol. 13, no. 3, Art. no. e0194889, 2018, doi: \href{https://doi.org/10.1371/journal.pone.0194889}{10.1371/journal.pone.0194889}.
+\bibitem{barro1992} R. J. Barro and X. Sala-i-Martin, ``Convergence,'' \textit{J. Political Econ.}, vol. 100, no. 2, pp. 223--251, 1992, doi: \href{https://doi.org/10.1086/261816}{10.1086/261816}.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \textit{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001, doi: \href{https://doi.org/10.1023/A:1010933404324}{10.1023/A:1010933404324}.
+\bibitem{chen2016} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 785--794, doi: \href{https://doi.org/10.1145/2939672.2939785}{10.1145/2939672.2939785}.
+\bibitem{wdi} World Bank, ``World Development Indicators,'' World Bank Open Data, release of Nov. 11, 2026. [Online]. Available: \url{https://databank.worldbank.org/source/world-development-indicators}
 \end{thebibliography}
 
 \end{document}

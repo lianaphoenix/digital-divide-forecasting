@@ -1,4 +1,3 @@
-"""Build the Connectivity Index panel from the decoded WDI extract."""
 from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "outputs" / "dg2027"
 D = str(OUT) + "/"
@@ -6,7 +5,7 @@ D = str(OUT) + "/"
 import pandas as pd, numpy as np
 
 import os
-# Snapshot of WDI release 2026-11-11 (percentages to 0.1, log GDP to 0.01). Set WDI_FILE to use a fresh download from fetch_wdi.py.
+
 raw = pd.read_csv(os.environ.get('WDI_FILE', D + 'wdi_snapshot_2026-11-11.csv')).sort_values(['iso', 'year']).reset_index(drop=True)
 raw['mob_c'] = raw['mob'].clip(upper=150)
 
@@ -31,7 +30,7 @@ def normalise(df, years, mode='within'):
         if mode == 'within':
             g = d.groupby('year')[c]
             mn, mx = g.transform('min'), g.transform('max')
-        else:  # fixed base: pooled min/max over all index years
+        else:
             mn, mx = d[c].min(), d[c].max()
         d[k] = 100 * (d[c] - mn) / (mx - mn)
     return d
@@ -54,7 +53,7 @@ if __name__ == '__main__':
         d['CI_' + name] = index(d, w)
     dfx = normalise(raw, yrs, mode='fixed')
     d['CI_fixed'] = index(dfx, WEIGHTS['baseline']).values
-    # corrected index: past-only carry-forward of each raw component (max 3 yrs), complete cases only
+
     rc = raw.copy()
     for c in COMP.values():
         rc[c] = rc.groupby('iso')[c].ffill(limit=3)
